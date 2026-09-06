@@ -215,4 +215,4 @@ To get started with MultiChat, please refer to the `Tutorial` folder for step-by
 
 ## Support
 
-If you have any questions, please feel free to contact us at: 📧[zhanglh@whu.edu.cn](mailto:zhanglh@whu.edu.cn). 
+If you have any questions, please feel free to contact us at: 📧[cwzhen@whu.edu.cn](mailto:cwzhen@whu.edu.cn), [sqjin@whu.edu.cn](mailto:sqjin@whu.edu.cn), and [zhanglh@whu.edu.cn](mailto:zhanglh@whu.edu.cn).
