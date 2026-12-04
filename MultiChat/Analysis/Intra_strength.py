@@ -2553,19 +2553,23 @@ def sig_LR_with_source_target(sig_df,Nei_adj,rna_smooth,cell_type):
         if to_cell not in Nei_adj_cur.index:
             continue
         from_cell_lst = Nei_adj_cur.index[Nei_adj_cur.loc[to_cell][1:-1].to_list()].to_list()
+        genes = lig.split("_")
+        if any(gene not in rna_smooth.index for gene in genes):
+            continue
+        if len(genes) == 1:
+            sender_expression = rna_smooth.loc[lig].reindex(from_cell_lst)
+        else:
+            subunit_expression = rna_smooth.reindex(index=genes, columns=from_cell_lst)
+            sender_expression = subunit_expression.mean(axis=0)
+        from_cell_lst = sender_expression[sender_expression.gt(0)].index.dropna()
         for from_cell in from_cell_lst:
-            if pd.isna(from_cell) or from_cell not in rna_smooth.columns:
-                continue
-            if lig in rna_smooth.index:
-                lig_exp = rna_smooth.loc[lig, from_cell]
-                if lig_exp > 0:
-                    to_lst.append(to_cell)
-                    path_lst.append(row['LR_Symbol'])
-                    comm_score_lst.append(row['Inter_Score'])
-                    z_score_lst.append(row['Z_Score'])
-                    from_lst.append(from_cell)
-                    source_lst.append(Nei_adj_cur.loc[from_cell]['cell_type'])
-                    target_lst.append(Nei_adj_cur.loc[to_cell]['cell_type'])
+            to_lst.append(to_cell)
+            path_lst.append(row['LR_Symbol'])
+            comm_score_lst.append(row['Inter_Score'])
+            z_score_lst.append(row['Z_Score'])
+            from_lst.append(from_cell)
+            source_lst.append(Nei_adj_cur.loc[from_cell]['cell_type'])
+            target_lst.append(Nei_adj_cur.loc[to_cell]['cell_type'])
 
     results_df = pd.DataFrame({
         'from_cell': from_lst,
@@ -2729,7 +2733,7 @@ def get_significant_pairs(
 
 
 
-def sig_path_with_source_target(base_path, db, gene_role, cell_type, Nei_adj):
+def sig_path_with_source_target(base_path, db, gene_role, cell_type, Nei_adj, rna_smooth=None):
     if gene_role not in ['Ligand_Symbol', 'TG_Symbol']:
         raise ValueError("gene_role must be either 'Ligand_Symbol' or 'TG_Symbol'")
     elif gene_role == 'Ligand_Symbol':
@@ -2762,6 +2766,22 @@ def sig_path_with_source_target(base_path, db, gene_role, cell_type, Nei_adj):
         for idx, row in sig_df.iterrows():
             to_cell = row['Sample_Name']
             from_cell_lst = Nei_adj_type.index[Nei_adj_type.loc[to_cell][1:-1].to_list()].to_list()
+            if rna_smooth is not None:
+                ligand = row["Path_Symbol"].split("->", 1)[0]
+                genes = ligand.split("_")
+
+                if any(gene not in rna_smooth.index for gene in genes):
+                    continue
+
+                if len(genes) == 1:
+                    sender_expression = rna_smooth.loc[ligand].reindex(from_cell_lst)
+                else:
+                    subunit_expression = rna_smooth.reindex(
+                        index=genes, columns=from_cell_lst
+                    )
+                    sender_expression = subunit_expression.mean(axis=0)
+
+                from_cell_lst = sender_expression[sender_expression.gt(0)].index
             for from_cell in from_cell_lst:
                 to_lst.append(to_cell)
                 path_lst.append(row['Path_Symbol'])
@@ -3034,7 +3054,8 @@ def get_significant_paths(
             focus_L_R_TF_TG_df,
             gene_role_for_source_target,
             cell_clus,
-            Nei_adj
+            Nei_adj,
+            rna_smooth=mc_adata.uns["CCC"]["smooth_exp"],
         )
 
         sig_path_res_ct = sig_path_with_source_target_celltypes(
